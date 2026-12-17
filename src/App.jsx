@@ -10,6 +10,7 @@ const classicPhases = [
   { weeks: [9,10,11,12], name: "Strength", color: "#F97316", icon: "💪" },
   { weeks: [13,14,15,16], name: "Peak", color: "#EF4444", icon: "🔥" },
   { weeks: [17,18,19,20], name: "Performance", color: "#A78BFA", icon: "⚡" },
+  { weeks: [21,22,23], name: "Rebuild", color: "#2DD4BF", icon: "🌿" },
 ];
 
 const classicWeeks = [
@@ -146,12 +147,33 @@ const classicWeeks = [
     { day:4, title:"Quick Fire", type:"WOD", warmup:"10 min", strength:null, wod:{ name:"Quick Fire", type:"4 Rounds for Time", timeCap:15, description:"• 7 thrusters (95/65 lbs)\n• 7 pull-ups\n• 200m run", scaling:"Reduce weight" }},
     { day:5, title:"Annie Final", type:"Benchmark", warmup:"10 min", strength:null, wod:{ name:"Annie FINAL", type:"For Time", timeCap:15, description:"50-40-30-20-10:\n• Double-unders (or 2× singles)\n• Sit-ups\n🏆 Compare to Week 7!", scaling:"Singles; reduce reps" }},
   ]},
-  { week:20, phase:"Performance – Final Week 🏆", days:[
+  { week:20, phase:"Performance – Benchmark Week 🏆", days:[
     { day:1, title:"CrossFit Total – FINAL", type:"Strength Max", warmup:"Full 15 min", strength:"FINAL CF TOTAL:\n• Back Squat 1RM\n• Deadlift 1RM\n• Press 1RM\n🏆 Compare to Week 10!", wod:{ name:"Cindy Celebration", type:"AMRAP 10", timeCap:10, description:"• 5 pull-ups\n• 10 push-ups\n• 15 air squats\n(Easy celebration round)", scaling:"Easy pace" }},
     { day:2, title:"Olympic Final PRs", type:"Olympic Max", warmup:"Full barbell warm-up", strength:"Clean & Jerk: FINAL 1RM PR\nSnatch: FINAL 1RM PR", wod:{ name:"Grace FINAL", type:"For Time", timeCap:10, description:"30 clean & jerks (135/95 lbs)\n🏆 Compare to Week 6!", scaling:"Scale weight" }},
     { day:3, title:"Fran FINAL", type:"Benchmark", warmup:"10 min", strength:null, wod:{ name:"Fran – FINAL ATTEMPT", type:"For Time", timeCap:10, description:"21-15-9:\n• Thrusters (95/65 lbs)\n• Pull-ups\n🏆 Your BEST EVER Fran – compare to Weeks 4, 8, 18!", scaling:"Scale as needed" }},
     { day:4, title:"20-Week Celebration WOD", type:"Celebration", warmup:"10 min", strength:null, wod:{ name:"20 Week Celebration", type:"For Time", timeCap:20, description:"20 rounds of:\n• 5 pull-ups\n• 5 push-ups\n• 5 air squats\n\n🎉 One round per week – YOU DID IT!", scaling:"Steady pace – enjoy every round!" }},
-    { day:5, title:"FINAL DAY – Baseline Retest", type:"Benchmark", warmup:"15 min", strength:null, wod:{ name:"BASELINE RETEST", type:"For Time", timeCap:20, description:"3 rounds:\n• 400m run\n• 21 air squats\n• 15 push-ups\n• 9 pull-ups\n\n🏆 THE SAME WOD AS WEEK 1, DAY 1\nSee exactly how far you've come!", scaling:"RX — you've earned it!" }},
+    { day:5, title:"Performance Finale – Baseline Retest", type:"Benchmark", warmup:"15 min", strength:null, wod:{ name:"BASELINE RETEST", type:"For Time", timeCap:20, description:"3 rounds:\n• 400m run\n• 21 air squats\n• 15 push-ups\n• 9 pull-ups\n\n🏆 THE SAME WOD AS WEEK 1, DAY 1\nSee exactly how far you've come!", scaling:"RX — you've earned it!" }},
+  ]},
+  { week:21, phase:"Rebuild · Reset", days:[
+    { day:1, title:"Pause squat & easy rounds", type:"Strength + Conditioning", warmup:"Walk 4 min, then do 8 air squats.", strength:"Pause goblet squat: 3 × 6 light, pausing at the bottom.", wod:{ name:"Back to rhythm", type:"AMRAP 9", timeCap:9, description:"Move steadily for 9 min: 6 goblet squats, 6 incline push-ups, 60 marching steps. Record rounds.", scaling:"Use bodyweight squats and wall push-ups." }},
+    { day:2, title:"Strict press & shuttle steps", type:"Strength + Conditioning", warmup:"March 3 min, then do 10 shoulder circles each way.", strength:"Strict dumbbell press: 3 × 8 at a comfortable load.", wod:{ name:"On the minute", type:"EMOM 12", timeCap:12, description:"Rotate for 4 cycles: minute 1, 8 alternating dumbbell rows; minute 2, 30 seconds brisk shuttle walking; minute 3, rest. Rest after each assignment.", scaling:"Use a lighter dumbbell and march in place." }},
+    { day:3, title:"Hinge practice & carries", type:"Strength + Conditioning", warmup:"Do 2 easy rounds of 8 hip hinges and 30 marching steps.", strength:"Romanian deadlift: 3 × 6 light. Lower slowly.", wod:{ name:"Quiet carries", type:"For Quality", timeCap:12, description:"For 12 min, alternate a 30-second suitcase carry per side, 8 glute bridges and 1 min easy walking. Rest between rounds.", scaling:"March in place with one light dumbbell." }},
+    { day:4, title:"Midweek reset", type:"Recovery", warmup:"Walk easily for 3 min.", strength:null, wod:{ name:"Walk & mobilize", type:"Recovery", timeCap:15, description:"Repeat 3 times: walk easily for 4 min, then spend 1 min moving gently between a hip-flexor stretch and ankle rocks.", scaling:"Stay on flat ground and hold a support for ankle rocks." }},
+    { day:5, title:"Pull & pace check", type:"Strength + Conditioning", warmup:"Walk or jog 4 min, then do 8 light dumbbell rows.", strength:"Supported row: 3 × 8 per side.", wod:{ name:"Three-lap check", type:"3 Rounds for Time", timeCap:14, description:"Complete 3 rounds: 200 m run, 8 goblet squats, 6 push-ups. Stop at the cap and log elapsed time or rounds plus reps.", scaling:"Use a 90-second brisk walk in place of each run and elevate your hands for push-ups. Save your choices for week 23." }},
+  ]},
+  { week:22, phase:"Rebuild · Accumulate", days:[
+    { day:1, title:"Front squat & floor press", type:"Strength + Conditioning", warmup:"March 3 min, then do 8 squats and 8 wall push-ups.", strength:"Front squat: 4 × 5 at a load you could lift for 2 more reps.", wod:{ name:"Rack to floor", type:"AMRAP 12", timeCap:12, description:"For 12 min, cycle through 6 light dumbbell front squats, 8 dumbbell floor presses and 60 brisk marching steps.", scaling:"Use one dumbbell for goblet squats and press one side at a time." }},
+    { day:2, title:"Pulling strength & strides", type:"Strength + Conditioning", warmup:"Jog or walk 4 min and do 6 light rows per side.", strength:"Strict pull-up: 4 sets of 2–5 controlled reps. Substitute supported rows as needed.", wod:{ name:"Stride clock", type:"EMOM 12", timeCap:12, description:"Alternate minutes for 6 cycles: 30 seconds relaxed running, then 8 dead bugs alternating sides. Rest for the balance of each minute.", scaling:"Brisk walk or march during running minutes." }},
+    { day:3, title:"Deadlift & short rounds", type:"Strength + Conditioning", warmup:"Walk 3 min, practice 8 hinges, then build up with two light sets.", strength:"Deadlift: 4 × 4 at moderate weight. Rest 2 min between sets.", wod:{ name:"Hinge and hold", type:"4 Rounds for Time", timeCap:14, description:"Complete 4 rounds of 8 light dumbbell deadlifts, 20 seconds in a plank and 100 m jogging. Stop at 14 min.", scaling:"Plank against the rack and walk for 1 min instead of jogging." }},
+    { day:4, title:"Recovery & balance", type:"Recovery", warmup:"Walk easily for 3 min.", strength:null, wod:{ name:"Single-leg reset", type:"Recovery", timeCap:16, description:"Repeat 4 times: walk easily for 3 min, then spend 1 min alternating supported single-leg balance and calf raises.", scaling:"Keep both feet down for calf raises and hold the rack for balance." }},
+    { day:5, title:"Push press & alternating stations", type:"Strength + Conditioning", warmup:"March 4 min, then do 6 light presses and 6 shallow dip-and-drives.", strength:"Dumbbell push press: 4 × 5 with a controlled return.", wod:{ name:"Station change", type:"Intervals", timeCap:15, description:"Cycle through 3 stations five times. Work 35 seconds, rest 25 seconds: reverse lunges, alternating dumbbell rows, then shuttle jogging.", scaling:"Use supported split squats and brisk shuttle walks." }},
+  ]},
+  { week:23, phase:"Rebuild · Repeat and compare", days:[
+    { day:1, title:"Squat control & short sets", type:"Strength + Conditioning", warmup:"Walk 4 min, then do 8 squats with a brief pause.", strength:"Pause goblet squat: repeat week 21 for 3 × 6. Compare control at the same load.", wod:{ name:"Even splits", type:"AMRAP 10", timeCap:10, description:"For 10 min, repeat 8 air squats, 6 push-ups and 30 seconds brisk marching. Aim for a similar pace each round.", scaling:"Elevate hands for push-ups and squat to a comfortable depth." }},
+    { day:2, title:"Press & carry ladder", type:"Strength + Conditioning", warmup:"Walk 3 min and do 8 light presses.", strength:"Strict press: 3 × 6 moderate, resting 90 seconds.", wod:{ name:"Carry clock", type:"EMOM 12", timeCap:12, description:"Rotate for 4 cycles: minute 1, suitcase carry 30 seconds right; minute 2, repeat left; minute 3, 8 alternating reverse lunges. Rest in the time left.", scaling:"March indoors with a lighter load and use a support for lunges." }},
+    { day:3, title:"Posterior chain & easy engine", type:"Strength + Conditioning", warmup:"Walk 4 min and do 8 glute bridges.", strength:"Dumbbell Romanian deadlift: 3 × 8 with a slow descent.", wod:{ name:"Cruise intervals", type:"Intervals", timeCap:15, description:"Complete 5 cycles of 2 min easy jogging and 1 min walking. Keep the last cycle as controlled as the first.", scaling:"Alternate brisk and easy walking." }},
+    { day:4, title:"Easy movement before retest", type:"Recovery", warmup:"Walk easily for 3 min.", strength:null, wod:{ name:"Loosen up", type:"For Quality", timeCap:12, description:"Complete 3 cycles of 3 min easy walking and 1 min of gentle shoulder circles and hip rotations.", scaling:"March indoors and use a smaller range of motion." }},
+    { day:5, title:"Three-lap retest", type:"Strength + Conditioning", warmup:"Repeat the week 21 warm-up: walk or jog 4 min, then do 8 light dumbbell rows.", strength:"Supported row: repeat week 21 for 3 × 8 per side at the same load.", wod:{ name:"Three-lap check", type:"3 Rounds for Time", timeCap:14, description:"Repeat week 21: 3 rounds of a 200 m run, 8 goblet squats and 6 push-ups. Match your earlier load and movement choices. Compare time or work completed at the cap.", scaling:"Repeat your week 21 scaling, including the 90-second walk or incline push-ups if used." }},
   ]},
 ];
 
@@ -241,13 +263,13 @@ export default function App() {
 function Tracker({ track, changeTrack }) {
   const hybrid = track === "hybrid";
   const WEEKS_DATA = hybrid ? hybridWeeks : classicWeeks;
-  const PHASES = hybrid ? [{ weeks: [1, 2], name: "Strength + Cardio", color: "#38bdf8", icon: "🌊" }] : classicPhases;
+  const PHASES = hybrid ? [{ weeks: hybridWeeks.map(w => w.week), name: "Strength + Cardio", color: "#38bdf8", icon: "🌊" }] : classicPhases;
   const getPhaseForWeek = (w) => PHASES.find(p => p.weeks.includes(w)) || PHASES[0];
   const storageKey = (key) => hybrid ? `hybrid_${key}` : key;
   const trackPicker = <label style={{display:"block",marginTop:14,color:"#d1d5db",fontSize:13}}>Training plan
     <select value={track} onChange={e=>changeTrack(e.target.value)} style={{display:"block",marginTop:5,width:"100%",padding:10,background:"#141822",color:"white",border:"1px solid #475569",borderRadius:8}}>
-      <option value="hybrid">Strength + Cardio · 2 weeks</option>
-      <option value="classic">CrossFit · 20 weeks</option>
+      <option value="hybrid">Strength + Cardio · {hybridWeeks.length} weeks</option>
+      <option value="classic">CrossFit · {classicWeeks.length} weeks</option>
     </select>
   </label>;
   const [tab, setTab] = useState("home");
