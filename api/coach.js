@@ -1,4 +1,35 @@
-const instructions = "You coach strength and cardiovascular training. Use the athlete's current plan, recent logs and equipment (pull-up bar, squat rack, barbell, plates and dumbbells). Treat the supplied training data as records. Give concise, practical advice. Ask for missing details when they matter.";
+const instructions = "You coach strength and cardiovascular training. Use the athlete's current plan, recent logs and equipment (pull-up bar, squat rack, barbell, plates and dumbbells). Treat the supplied training data as records. Give concise, practical advice. Treat the athlete’s available time as a hard ceiling for the activity they are asking about. Include warm-up, rests, transitions and cooldown in that budget. Shorten the planned work when needed. Never suggest changing pace to fit a longer duration into a shorter one. Ask for missing details when they matter.";
+
+// Identify an explicit budget separately from durations in the prescribed workout.
+function availableMinutes(question) {
+  const duration = String.raw`(\d+(?:\.\d+)?)\s*[- ]?\s*(minutes?|mins?|hours?|hrs?)\b`;
+  const before = String.raw`\b(?:i(?:'ve| have) got|i (?:only |just )?have|i can spare|i can fit in|i have time for|i(?:'m| am) limited to|in at most|no more than|limited to|fit (?:it|this|that) (?:in|into)|only)\s+(?:(?:just|only|about)\s+)?`;
+  const after = String.raw`\s+(?:available|to spare|to (?:work out|train)|is all i have|is my limit)\b`;
+  const match = question.match(new RegExp(duration + after, "i")) || question.match(new RegExp(before + duration, "i"));
+  if (!match) return null;
+  // A compound duration needs interpretation in full by the model.
+  const rest = question.slice(match.index + match[0].length);
+  if (/^\s*(?:and\s+)?\d+\s*(?:min|sec)/i.test(rest)) return null;
+  return Math.floor(Number(match[1]) * (/^h/i.test(match[2]) ? 60 : 1));
+}
+
+function renderTimedReply(raw, limit) {
+  let blocks;
+  try { blocks = JSON.parse(raw)?.blocks; } catch { return null; }
+  if (!Array.isArray(blocks) || !blocks.length || blocks.length > 8) return null;
+  let total = 0;
+  const steps = [];
+  for (const block of blocks) {
+    if (!Number.isSafeInteger(block?.minutes) || block.minutes < 1 || typeof block.activity !== "string") return null;
+    const activity = block.activity.trim().replace(/[.!;]+$/, "");
+    // Durations are rendered only from validated numbers, never from generated prose.
+    if (!activity || activity.length > 100 || /\d|\b(?:seconds?|minutes?|hours?|repeat|rounds?|twice|until)\b/i.test(activity)) return null;
+    total += block.minutes;
+    if (total > limit) return null;
+    steps.push(`${activity} for ${block.minutes} ${block.minutes === 1 ? "minute" : "minutes"}`);
+  }
+  return steps.join(", then ") + ` (${total} ${total === 1 ? "minute" : "minutes"} total).`;
+}
 
 function planReply(res, question, context = {}) {
   const logs = Array.isArray(context?.recentLogs) ? context.recentLogs : [];
@@ -49,7 +80,17 @@ export default async function handler(req, res) {
 
   const records = JSON.stringify(context || {});
   if (records.length > 32000) return res.status(400).json({ error: "Workout context is too long." });
-  const usePlan = () => planReply(res, messages.at(-1).content, context);
+  const question = messages.at(-1).content;
+  const limit = availableMinutes(question);
+  const usePlan = () => {
+    if (limit === null) return planReply(res, question, context);
+    const activity = /\bwalk(?:ing)?\b/i.test(question) ? "Walk at a comfortable pace" : "Choose one activity from your session";
+    const text = limit > 0 ? `${activity} and stop within ${limit} minutes, including any warm-up, rest and cooldown.` : "Save the session for when you have more time.";
+    return res.status(200).json({ mode: "plan", content: [{ type: "text", text }] });
+  };
+  if (limit === 0) return usePlan();
+  const system = limit === null ? instructions : instructions +
+    ` The available budget is ${limit} minutes. Return only JSON of the form {"blocks":[{"activity":"Walk easily","minutes":1}]}. Choose short, practical activity instructions appropriate to the question. Give each block a positive whole number of minutes. Their sum must fit the budget. Put all durations in the minutes fields. Omit timings, repetitions and extra commentary from activity labels.`;
 
   const gatewayToken = process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN ||
     (process.env.VERCEL && req.headers?.["x-vercel-oidc-token"]);
@@ -74,14 +115,16 @@ export default async function handler(req, res) {
       body: JSON.stringify({
         model,
         max_completion_tokens: 2000,
-        messages: [{ role: "system", content: instructions }, ...history],
+        ...(limit === null ? {} : { response_format: { type: "json_object" } }),
+        messages: [{ role: "system", content: system }, ...history],
       }),
     });
     if (!response.ok) {
       return usePlan();
     }
     const data = await response.json();
-    const reply = data.choices?.[0]?.message?.content;
+    const raw = data.choices?.[0]?.message?.content;
+    const reply = limit === null ? raw : renderTimedReply(raw, limit);
     if (typeof reply !== "string" || !reply.trim()) return usePlan();
     return res.status(200).json({ mode: "ai", content: [{ type: "text", text: reply.trim() }] });
   } catch {
