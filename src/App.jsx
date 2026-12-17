@@ -1,9 +1,10 @@
+import { hybridWeeks } from "./hybrid";
 import React, { useState, useEffect, useRef } from 'react';
 
 // ============================================================
 // DATA
 // ============================================================
-const PHASES = [
+const classicPhases = [
   { weeks: [1,2,3,4], name: "Foundation", color: "#4ADE80", icon: "🌱" },
   { weeks: [5,6,7,8], name: "Build", color: "#FACC15", icon: "🔨" },
   { weeks: [9,10,11,12], name: "Strength", color: "#F97316", icon: "💪" },
@@ -11,7 +12,7 @@ const PHASES = [
   { weeks: [17,18,19,20], name: "Performance", color: "#A78BFA", icon: "⚡" },
 ];
 
-const WEEKS_DATA = [
+const classicWeeks = [
   { week:1, phase:"Foundation", days:[
     { day:1, title:"Baseline Benchmark", type:"Benchmark", warmup:"5 min jump rope, 10 air squats, 10 push-ups, 5 pull-ups", strength:"Back Squat: 5×5 @ 60% 1RM", wod:{ name:"Baseline WOD", type:"For Time", timeCap:20, description:"3 rounds:\n• 400m run (or 3 min jump rope)\n• 21 air squats\n• 15 push-ups\n• 9 pull-ups", scaling:"Ring rows instead of pull-ups; knee push-ups" }},
     { day:2, title:"Pressing + Core", type:"Strength + Metcon", warmup:"10 shoulder circles, 10 band pull-aparts, 5 push-up negatives", strength:"Strict Press: 5×5 @ moderate weight", wod:{ name:"Press It", type:"AMRAP 12", timeCap:12, description:"• 10 push press (65/45 lbs)\n• 10 sit-ups\n• 10 dumbbell rows (20 lbs each side)", scaling:"Reduce press weight; banded sit-ups" }},
@@ -178,7 +179,7 @@ const cloudSave = async (key, data) => {
     });
   } catch {}
 };
-const getPhaseForWeek = (w) => PHASES.find(p => p.weeks.includes(w)) || PHASES[0];
+
 const getDayName = (d) => ["Mon","Tue","Wed","Thu","Fri"][d-1] || `Day ${d}`;
 const logKey = (w, d) => `w${w}_d${d}`;
 
@@ -229,11 +230,32 @@ class ErrorBoundary extends React.Component {
 // MAIN APP
 // ============================================================
 export default function App() {
+  const [track, setTrack] = useState(() => lsGet("training_track") === "hybrid" ? "hybrid" : "classic");
+  const changeTrack = (value) => {
+    lsSet("training_track", value);
+    setTrack(value);
+  };
+  return <Tracker key={track} track={track} changeTrack={changeTrack}/>;
+}
+
+function Tracker({ track, changeTrack }) {
+  const hybrid = track === "hybrid";
+  const WEEKS_DATA = hybrid ? hybridWeeks : classicWeeks;
+  const PHASES = hybrid ? [{ weeks: [1, 2], name: "Strength + Cardio", color: "#38bdf8", icon: "🌊" }] : classicPhases;
+  const getPhaseForWeek = (w) => PHASES.find(p => p.weeks.includes(w)) || PHASES[0];
+  const storageKey = (key) => hybrid ? `hybrid_${key}` : key;
+  const trackPicker = <label style={{display:"block",marginTop:14,color:"#d1d5db",fontSize:13}}>Training plan
+    <select value={track} onChange={e=>changeTrack(e.target.value)} style={{display:"block",marginTop:5,width:"100%",padding:10,background:"#141822",color:"white",border:"1px solid #475569",borderRadius:8}}>
+      <option value="hybrid">Strength + Cardio · 2 weeks</option>
+      <option value="classic">CrossFit · 20 weeks</option>
+    </select>
+  </label>;
   const [tab, setTab] = useState("home");
   const [selectedWeek, setSelectedWeek] = useState(null);
   const [selectedDay, setSelectedDay] = useState(null);
   const [logs, setLogs] = useState({});
   const [chats, setChats] = useState([]);
+  const [coachError, setCoachError] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
   const [logModal, setLogModal] = useState(null);
   const [logForm, setLogForm] = useState({ completed: true, time: "", weight: "", notes: "", rpe: 7 });
@@ -245,11 +267,11 @@ export default function App() {
       // Load from localStorage instantly so UI is not blank
       try {
         try {
-          const ll = lsGet("cf_logs");
+          const ll = lsGet("cf_" + storageKey("logs"));
           if (ll) { const p = JSON.parse(ll); if (p && typeof p === "object" && !Array.isArray(p)) setLogs(p); }
         } catch {}
         try {
-          const lc = lsGet("cf_chats");
+          const lc = lsGet("cf_" + storageKey("chats"));
           if (lc) { const p = JSON.parse(lc); if (Array.isArray(p)) setChats(p); }
         } catch {}
       } catch {}
@@ -257,16 +279,16 @@ export default function App() {
       // Then load from cloud (authoritative source) and update
       try {
         const [cloudLogs, cloudChats] = await Promise.all([
-          cloudLoad("logs"),
-          cloudLoad("chats"),
+          cloudLoad(storageKey("logs")),
+          cloudLoad(storageKey("chats")),
         ]);
         if (cloudLogs && typeof cloudLogs === "object" && !Array.isArray(cloudLogs)) {
           setLogs(cloudLogs);
-          lsSet("cf_logs", JSON.stringify(cloudLogs));
+          lsSet("cf_" + storageKey("logs"), JSON.stringify(cloudLogs));
         }
         if (cloudChats && Array.isArray(cloudChats)) {
           setChats(cloudChats);
-          lsSet("cf_chats", JSON.stringify(cloudChats));
+          lsSet("cf_" + storageKey("chats"), JSON.stringify(cloudChats));
         }
       } catch {}
 
@@ -277,14 +299,14 @@ export default function App() {
 
   const saveLogs = (nl) => {
     setLogs(nl);
-    lsSet("cf_logs", JSON.stringify(nl));
-    cloudSave("logs", nl);
+    lsSet("cf_" + storageKey("logs"), JSON.stringify(nl));
+    cloudSave(storageKey("logs"), nl);
   };
 
   const saveChats = (nc) => {
     setChats(nc);
-    lsSet("cf_chats", JSON.stringify(nc));
-    cloudSave("chats", nc);
+    lsSet("cf_" + storageKey("chats"), JSON.stringify(nc));
+    cloudSave(storageKey("chats"), nc);
   };
 
   const getLog = (w, d) => logs[logKey(w, d)];
@@ -296,7 +318,7 @@ export default function App() {
     for (const wd of WEEKS_DATA) {
       if (!wd.days.every(d => logs[logKey(wd.week, d.day)])) return wd.week;
     }
-    return 20;
+    return WEEKS_DATA.at(-1).week;
   })();
 
   const submitLog = () => {
@@ -308,24 +330,29 @@ export default function App() {
 
   const sendAiMessage = async (rawMsg) => {
     const msg = (rawMsg || "").trim();
-    if (!msg) return;
+    if (!msg || aiLoading || syncing) return;
+    setCoachError("");
     setAiLoading(true);
-    const recentLogs = Object.entries(logs).slice(-10).map(([k, v]) => {
+    const recentLogs = Object.entries(logs).sort((a,b) => String(a[1].timestamp || "").localeCompare(String(b[1].timestamp || ""))).slice(-10).map(([k, v]) => {
       const [, w, d] = k.match(/w(\d+)_d(\d+)/) || [];
       const dd = WEEKS_DATA.find(x => x.week == w)?.days.find(x => x.day == d);
       return { workout: dd?.title || k, completed: v.completed, time: v.time, weight: v.weight, rpe: v.rpe, notes: v.notes };
     });
     const upcomingWeek = WEEKS_DATA.find(w => w.week === currentWeek);
-    const systemPrompt = `You are an elite CrossFit coach. Athlete is on Week ${currentWeek}/20, completed ${completedWorkouts}/${totalWorkouts} workouts. Equipment: pull-up bar, squat rack, Olympic barbell, 260 lbs plates, 10/20/35 lb dumbbells. No injuries.\n\nRecent logs: ${JSON.stringify(recentLogs)}\n\nUpcoming: ${JSON.stringify(upcomingWeek?.days?.map(d => ({ title: d.title, wod: d.wod?.name })))}\n\nAnalyze performance, identify trends, give specific actionable coaching advice. Be direct and concise.`;
+    const context = {
+      plan: hybrid ? "Strength + Cardio" : "CrossFit",
+      currentWeek, completedWorkouts, totalWorkouts, recentLogs,
+      sessions: upcomingWeek?.days.map(({ title, strength, wod }) => ({ title, strength, conditioning: wod?.description })),
+    };
     const newUserMsg = { role: "user", content: msg, time: new Date().toLocaleTimeString() };
     const updated = [...chats, newUserMsg];
-    saveChats(updated);
+    setChats(updated);
     try {
       const res = await fetch("/api/coach", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          system: systemPrompt,
+          context,
           messages: updated.slice(-12).map(c => ({ role: c.role, content: c.content })),
         }),
       });
@@ -335,10 +362,12 @@ export default function App() {
         throw new Error(`HTTP ${res.status}${detail ? ": " + detail : ""}`);
       }
       const data = await res.json();
-      const reply = data.content?.[0]?.text || "I couldn't process that — try again!";
+      const reply = data.content?.filter(block => block.type === "text").map(block => block.text).join("\n").trim();
+      if (!reply) throw new Error("The coach returned an empty reply.");
       saveChats([...updated, { role: "assistant", content: reply, time: new Date().toLocaleTimeString() }]);
     } catch (err) {
-      saveChats([...updated, { role: "assistant", content: `Error: ${err.message}. Make sure ANTHROPIC_API_KEY is set in Vercel environment variables.`, time: new Date().toLocaleTimeString() }]);
+      setChats(chats);
+      setCoachError({ message: err.message, question: msg });
     }
     setAiLoading(false);
   };
@@ -350,8 +379,9 @@ export default function App() {
       <div style={{padding:"0 0 100px"}}>
         <div style={{background:"linear-gradient(135deg,#0f0f0f,#1a1a2e,#16213e)",padding:"40px 20px 30px",position:"relative",overflow:"hidden"}}>
           <div style={{position:"absolute",top:-40,right:-40,width:200,height:200,borderRadius:"50%",background:"radial-gradient(circle,rgba(239,68,68,.15),transparent 70%)"}}/>
-          <p style={{color:"#6b7280",fontSize:13,fontFamily:"monospace",letterSpacing:3,textTransform:"uppercase",margin:"0 0 6px"}}>20-Week Program</p>
-          <h1 style={{color:"#fff",fontSize:28,fontWeight:900,margin:"0 0 4px",letterSpacing:-1}}>CROSSFIT TRACKER</h1>
+          <p style={{color:"#6b7280",fontSize:13,fontFamily:"monospace",letterSpacing:3,textTransform:"uppercase",margin:"0 0 6px"}}>{WEEKS_DATA.length}-Week Program</p>
+          <h1 style={{color:"#fff",fontSize:28,fontWeight:900,margin:"0 0 4px",letterSpacing:-1}}>Training Tracker</h1>
+          {trackPicker}
           <p style={{color:"#9ca3af",fontSize:14,margin:0}}>Week {currentWeek} · {getPhaseForWeek(currentWeek).icon} {getPhaseForWeek(currentWeek).name} Phase</p>
           <div style={{marginTop:20,background:"rgba(255,255,255,.1)",borderRadius:8,height:8,overflow:"hidden"}}>
             <div style={{width:`${(completedWorkouts/totalWorkouts)*100}%`,height:"100%",background:`linear-gradient(90deg,${getPhaseForWeek(currentWeek).color},#f59e0b)`,borderRadius:8,transition:"width .5s"}}/>
@@ -441,18 +471,18 @@ export default function App() {
           {dayData.strength && <div style={{marginTop:12,background:"#111",borderRadius:16,padding:16,border:"1px solid #374151"}}><p style={{color:"#60a5fa",fontSize:11,fontFamily:"monospace",letterSpacing:2,textTransform:"uppercase",margin:"0 0 8px"}}>💪 Strength / Skill</p><p style={{color:"#d1d5db",fontSize:14,lineHeight:1.7,margin:0,whiteSpace:"pre-line"}}>{dayData.strength}</p></div>}
           <div style={{marginTop:12,background:`${phase.color}11`,borderRadius:16,padding:16,border:`1px solid ${phase.color}33`}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
-              <p style={{color:phase.color,fontSize:11,fontFamily:"monospace",letterSpacing:2,textTransform:"uppercase",margin:0}}>⚡ WOD</p>
-              <div style={{display:"flex",alignItems:"center",gap:6,color:"#9ca3af",fontSize:12}}><Icon name="timer" size={14}/> {dayData.wod?.timeCap} min cap</div>
+              <p style={{color:phase.color,fontSize:11,fontFamily:"monospace",letterSpacing:2,textTransform:"uppercase",margin:0}}>{hybrid ? "Conditioning" : "⚡ WOD"}</p>
+              <div style={{display:"flex",alignItems:"center",gap:6,color:"#9ca3af",fontSize:12}}><Icon name="timer" size={14}/> {dayData.wod?.timeCap} min{hybrid ? "" : " cap"}</div>
             </div>
             <p style={{color:"#fff",fontSize:18,fontWeight:800,margin:"0 0 4px"}}>{dayData.wod?.name}</p>
             <p style={{color:phase.color,fontSize:12,margin:"0 0 12px"}}>{dayData.wod?.type}</p>
             <p style={{color:"#d1d5db",fontSize:14,lineHeight:1.8,margin:"0 0 12px",whiteSpace:"pre-line"}}>{dayData.wod?.description}</p>
             {dayData.wod?.scaling && <div style={{background:"rgba(0,0,0,.3)",borderRadius:10,padding:"10px 12px"}}><p style={{color:"#9ca3af",fontSize:11,fontFamily:"monospace",letterSpacing:1,textTransform:"uppercase",margin:"0 0 4px"}}>Scale</p><p style={{color:"#9ca3af",fontSize:13,margin:0}}>{dayData.wod.scaling}</p></div>}
           </div>
-          <div style={{marginTop:12,background:"#0c1a0c",borderRadius:16,padding:14,border:"1px solid #14532d"}}>
+          {!hybrid && <div style={{marginTop:12,background:"#0c1a0c",borderRadius:16,padding:14,border:"1px solid #14532d"}}>
             <p style={{color:"#4ade80",fontSize:11,fontFamily:"monospace",letterSpacing:2,textTransform:"uppercase",margin:"0 0 8px"}}>📦 Equipment Subs</p>
             <p style={{color:"#86efac",fontSize:12,lineHeight:1.6,margin:0}}>Rowing → 400m run or 3 min jump rope<br/>Assault Bike → burpees or jump rope<br/>Box jumps → broad jumps or tuck jumps</p>
-          </div>
+          </div>}
           {log && (
             <div style={{marginTop:12,background:log.completed?"#052e16":"#1c0607",borderRadius:16,padding:16,border:`1px solid ${log.completed?"#166534":"#7f1d1d"}`}}>
               <p style={{color:log.completed?"#4ade80":"#f87171",fontSize:11,fontFamily:"monospace",letterSpacing:2,textTransform:"uppercase",margin:"0 0 10px"}}>{log.completed?"✓ Logged Performance":"✗ Skipped"}</p>
@@ -463,7 +493,7 @@ export default function App() {
             </div>
           )}
           <div style={{display:"flex",gap:10,marginTop:16}}>
-            <button onClick={()=>{ setLogModal({week:selectedWeek,day:selectedDay}); setLogForm({completed:true,time:"",weight:"",notes:"",rpe:7,...(log||{})}); }}
+            <button disabled={syncing} onClick={()=>{ setLogModal({week:selectedWeek,day:selectedDay}); setLogForm({completed:true,time:"",weight:"",notes:"",rpe:7,...(log||{})}); }}
               style={{flex:1,background:phase.color,color:"#000",border:"none",borderRadius:14,padding:"14px",fontSize:15,fontWeight:800,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
               <Icon name={log?"edit":"check"} size={18}/> {log?"Edit Log":"Log Workout"}
             </button>
@@ -517,7 +547,8 @@ export default function App() {
     <div style={{padding:"0 0 100px"}}>
       <div style={{background:"linear-gradient(135deg,#0f0f0f,#1a1a2e)",padding:"50px 20px 20px",borderBottom:"1px solid #222"}}>
         <p style={{color:"#6b7280",fontSize:11,fontFamily:"monospace",letterSpacing:3,textTransform:"uppercase",margin:"0 0 4px"}}>Full Schedule</p>
-        <h2 style={{color:"#fff",fontSize:24,fontWeight:900,margin:0}}>20-Week Program</h2>
+        <h2 style={{color:"#fff",fontSize:24,fontWeight:900,margin:0}}>{WEEKS_DATA.length}-Week Program</h2>
+        {trackPicker}
       </div>
       <div style={{padding:"16px"}}>
         {PHASES.map(phase => (
@@ -557,10 +588,14 @@ export default function App() {
     </div>
   );
 
-  const AIView = () => {
-    // useRef for input = uncontrolled = no re-render on keystroke = keyboard stays up
-    const inputRef = useRef(null);
-    const suggestions = ["Analyze my recent performance and suggest adjustments","I'm feeling tired — should I deload?","What weight should I aim for on today's back squat?","How am I progressing overall?"];
+  const inputRef = useRef(null);
+  const chatScrollRef = useRef(null);
+  useEffect(() => {
+    const panel = chatScrollRef.current;
+    if (panel) panel.scrollTop = panel.scrollHeight;
+  }, [chats, aiLoading, tab]);
+  const renderCoach = () => {
+    const suggestions = ["Analyze my recent performance and suggest adjustments","I'm feeling tired — should I deload?","How should I pace my next cardio session?","How am I progressing overall?"];
     const submit = () => {
       const val = inputRef.current?.value || "";
       if (!val.trim() || aiLoading) return;
@@ -568,21 +603,21 @@ export default function App() {
       sendAiMessage(val);
     };
     return (
-      <div style={{display:"flex",flexDirection:"column",height:"100vh",paddingBottom:100}}>
+      <div style={{display:"flex",flexDirection:"column",height:"100dvh",paddingBottom:80}}>
         <div style={{background:"linear-gradient(135deg,#0f0f0f,#1a0e2e)",padding:"50px 20px 16px",borderBottom:"1px solid #222",flexShrink:0}}>
           <p style={{color:"#a78bfa",fontSize:11,fontFamily:"monospace",letterSpacing:2,textTransform:"uppercase",margin:"0 0 4px"}}>AI Powered</p>
           <h2 style={{color:"#fff",fontSize:22,fontWeight:900,margin:0}}>Your Coach</h2>
-          <p style={{color:"#6b7280",fontSize:12,margin:"4px 0 0"}}>Analyzes your logs & adapts your program</p>
+          <p style={{color:"#6b7280",fontSize:12,margin:"4px 0 0"}}>Coaching based on your plan and recent logs</p>
         </div>
-        <div style={{flex:1,overflowY:"auto",padding:"16px 16px 0"}}>
+        <div ref={chatScrollRef} aria-live="polite" style={{flex:1,overflowY:"auto",padding:"16px 16px 0"}}>
           {(!Array.isArray(chats) || chats.length===0) && (
             <div style={{paddingBottom:16}}>
               <div style={{background:"#1a0e2e",border:"1px solid #4c1d95",borderRadius:16,padding:16,marginBottom:16}}>
-                <p style={{color:"#a78bfa",fontWeight:700,margin:"0 0 8px"}}>👋 Hey, I'm your AI CrossFit Coach!</p>
-                <p style={{color:"#c4b5fd",fontSize:13,lineHeight:1.6,margin:0}}>I have full access to your workout logs and program. Ask me anything.</p>
+                <p style={{color:"#a78bfa",fontWeight:700,margin:"0 0 8px"}}>Your training coach</p>
+                <p style={{color:"#c4b5fd",fontSize:13,lineHeight:1.6,margin:0}}>Ask about your next session, a recent workout, or a way to adjust the pace.</p>
               </div>
               <p style={{color:"#6b7280",fontSize:12,margin:"0 0 10px"}}>Try asking:</p>
-              {suggestions.map((s,i)=><button key={i} onClick={()=>sendAiMessage(s)} style={{display:"block",width:"100%",background:"#111",border:"1px solid #374151",borderRadius:12,padding:"12px 14px",color:"#d1d5db",fontSize:13,textAlign:"left",cursor:"pointer",marginBottom:8}}>{s}</button>)}
+              {suggestions.map((s,i)=><button key={i} disabled={syncing || aiLoading} onClick={()=>sendAiMessage(s)} style={{display:"block",width:"100%",background:"#111",border:"1px solid #374151",borderRadius:12,padding:"12px 14px",color:"#d1d5db",fontSize:13,textAlign:"left",cursor:"pointer",marginBottom:8}}>{s}</button>)}
             </div>
           )}
           {(Array.isArray(chats) ? chats : []).map((msg,i)=>(
@@ -594,13 +629,14 @@ export default function App() {
               </div>
             </div>
           ))}
+          {coachError && <div role="alert" style={{color:"#fca5a5",padding:12}}>{coachError.message} <button onClick={()=>sendAiMessage(coachError.question)}>Retry</button></div>}
           {aiLoading && <div style={{display:"flex",gap:4,padding:"12px 0"}}>{[0,1,2].map(i=><div key={i} style={{width:8,height:8,background:"#a78bfa",borderRadius:"50%",animation:`bounce 1s ${i*.2}s infinite`}}/>)}</div>}
         </div>
         <div style={{padding:"12px 16px 16px",borderTop:"1px solid #1f2937",background:"#0a0a0a",flexShrink:0}}>
           <div style={{display:"flex",gap:10}}>
-            <input ref={inputRef} onKeyDown={e=>e.key==="Enter"&&!e.shiftKey&&submit()}
+            <input maxLength={4000} disabled={syncing || aiLoading} aria-label="Message your coach" ref={inputRef} onKeyDown={e=>e.key==="Enter"&&!e.shiftKey&&submit()}
               placeholder="Ask your coach..." style={{flex:1,background:"#111",border:"1px solid #374151",borderRadius:14,padding:"12px 16px",color:"#fff",fontSize:14,outline:"none"}}/>
-            <button onClick={submit} style={{background:"#7c3aed",color:"#fff",border:"none",borderRadius:14,padding:"12px 16px",cursor:"pointer",display:"flex",alignItems:"center",opacity:aiLoading?0.5:1}}>
+            <button aria-label="Send message" disabled={syncing || aiLoading} onClick={submit} style={{background:"#7c3aed",color:"#fff",border:"none",borderRadius:14,padding:"12px 16px",cursor:"pointer",display:"flex",alignItems:"center",opacity:aiLoading?0.5:1}}>
               <Icon name="send" size={18}/>
             </button>
           </div>
@@ -625,7 +661,7 @@ export default function App() {
           <div style={{background:"#111",border:"1px solid #222",borderRadius:16,padding:16,marginBottom:16}}>
             <p style={{color:"#60a5fa",fontSize:11,fontFamily:"monospace",letterSpacing:2,textTransform:"uppercase",margin:"0 0 12px"}}>Overview</p>
             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
-              {[{label:"Total Logged",value:Object.keys(logs).length},{label:"Completed",value:completedWorkouts},{label:"Completion %",value:`${Object.keys(logs).length?Math.round((completedWorkouts/Object.keys(logs).length)*100):0}%`},{label:"Weeks Done",value:`${new Set(Object.keys(logs).map(k=>k.match(/w(\d+)/)?.[1])).size}/20`}].map(s=>(
+              {[{label:"Total Logged",value:Object.keys(logs).length},{label:"Completed",value:completedWorkouts},{label:"Completion %",value:`${Object.keys(logs).length?Math.round((completedWorkouts/Object.keys(logs).length)*100):0}%`},{label:"Weeks Done",value:`${new Set(Object.keys(logs).map(k=>k.match(/w(\d+)/)?.[1])).size}/${WEEKS_DATA.length}`}].map(s=>(
                 <div key={s.label} style={{background:"#0a0a0a",borderRadius:12,padding:"12px 14px"}}>
                   <p style={{color:"#fff",fontSize:22,fontWeight:900,margin:0}}>{s.value}</p>
                   <p style={{color:"#6b7280",fontSize:12,margin:"2px 0 0"}}>{s.label}</p>
@@ -651,7 +687,7 @@ export default function App() {
   };
 
   // LOG MODAL — rendered at App level, inputs are stable
-  const LogModal = () => {
+  const renderLogModal = () => {
     if (!logModal) return null;
     const weekData = WEEKS_DATA.find(w => w.week === logModal.week);
     const dayData = weekData?.days.find(d => d.day === logModal.day);
@@ -722,7 +758,7 @@ export default function App() {
       <div style={{paddingBottom:80}}>
         {tab==="home" && <ErrorBoundary><HomeView/></ErrorBoundary>}
         {tab==="program" && <ErrorBoundary>{renderProgram()}</ErrorBoundary>}
-        {tab==="coach" && <ErrorBoundary><AIView/></ErrorBoundary>}
+        {tab==="coach" && <ErrorBoundary>{renderCoach()}</ErrorBoundary>}
         {tab==="stats" && <ErrorBoundary><StatsView/></ErrorBoundary>}
       </div>
       <div style={{position:"fixed",bottom:0,left:"50%",transform:"translateX(-50%)",width:"100%",maxWidth:430,background:"rgba(10,10,10,.95)",backdropFilter:"blur(20px)",borderTop:"1px solid #1f2937",display:"flex",padding:"8px 0 20px",zIndex:100}}>
@@ -737,7 +773,7 @@ export default function App() {
           );
         })}
       </div>
-      <LogModal/>
+      {renderLogModal()}
     </div>
   );
 }

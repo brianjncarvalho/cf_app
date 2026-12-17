@@ -9,9 +9,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'],
       manifest: {
-        name: 'CrossFit Tracker',
-        short_name: 'CF Tracker',
-        description: '20-Week CrossFit Training Program with AI Coach',
+        name: 'Training Tracker',
+        short_name: 'Training',
+        description: 'Strength, cardio and CrossFit plans with an AI coach',
         theme_color: '#0a0a0a',
         background_color: '#0a0a0a',
         display: 'standalone',
