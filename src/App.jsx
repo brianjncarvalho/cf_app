@@ -342,7 +342,7 @@ function Tracker({ track, changeTrack }) {
     const context = {
       plan: hybrid ? "Strength + Cardio" : "CrossFit",
       currentWeek, completedWorkouts, totalWorkouts, recentLogs,
-      sessions: upcomingWeek?.days.map(({ title, strength, wod }) => ({ title, strength, conditioning: wod?.description })),
+      sessions: upcomingWeek?.days.map(({ day, title, strength, wod }) => ({ title, strength, conditioning: wod?.description, logged: Boolean(getLog(currentWeek, day)) })),
     };
     const newUserMsg = { role: "user", content: msg, time: new Date().toLocaleTimeString() };
     const updated = [...chats, newUserMsg];
@@ -364,7 +364,7 @@ function Tracker({ track, changeTrack }) {
       const data = await res.json();
       const reply = data.content?.filter(block => block.type === "text").map(block => block.text).join("\n").trim();
       if (!reply) throw new Error("The coach returned an empty reply.");
-      saveChats([...updated, { role: "assistant", content: reply, time: new Date().toLocaleTimeString() }]);
+      saveChats([...updated, { role: "assistant", content: reply, mode: data.mode, time: new Date().toLocaleTimeString() }]);
     } catch (err) {
       setChats(chats);
       setCoachError({ message: err.message, question: msg });
@@ -605,7 +605,7 @@ function Tracker({ track, changeTrack }) {
     return (
       <div style={{display:"flex",flexDirection:"column",height:"100dvh",paddingBottom:80}}>
         <div style={{background:"linear-gradient(135deg,#0f0f0f,#1a0e2e)",padding:"50px 20px 16px",borderBottom:"1px solid #222",flexShrink:0}}>
-          <p style={{color:"#a78bfa",fontSize:11,fontFamily:"monospace",letterSpacing:2,textTransform:"uppercase",margin:"0 0 4px"}}>AI Powered</p>
+          <p style={{color:"#a78bfa",fontSize:11,fontFamily:"monospace",letterSpacing:2,textTransform:"uppercase",margin:"0 0 4px"}}>Training support</p>
           <h2 style={{color:"#fff",fontSize:22,fontWeight:900,margin:0}}>Your Coach</h2>
           <p style={{color:"#6b7280",fontSize:12,margin:"4px 0 0"}}>Coaching based on your plan and recent logs</p>
         </div>
@@ -623,7 +623,7 @@ function Tracker({ track, changeTrack }) {
           {(Array.isArray(chats) ? chats : []).map((msg,i)=>(
             <div key={i} style={{marginBottom:12,display:"flex",justifyContent:msg.role==="user"?"flex-end":"flex-start"}}>
               <div style={{maxWidth:"85%",background:msg.role==="user"?"#4c1d95":"#111",border:msg.role==="assistant"?"1px solid #374151":"none",borderRadius:msg.role==="user"?"18px 18px 4px 18px":"18px 18px 18px 4px",padding:"12px 14px"}}>
-                {msg.role==="assistant"&&<p style={{color:"#a78bfa",fontSize:10,fontFamily:"monospace",margin:"0 0 6px",letterSpacing:1}}>COACH</p>}
+                {msg.role==="assistant"&&<p style={{color:"#a78bfa",fontSize:10,fontFamily:"monospace",margin:"0 0 6px",letterSpacing:1}}>{msg.mode === "plan" ? "BUILT-IN PLAN GUIDE · AI UNAVAILABLE" : "COACH"}</p>}
                 <p style={{color:msg.role==="user"?"#e9d5ff":"#d1d5db",fontSize:14,lineHeight:1.6,margin:0,whiteSpace:"pre-wrap"}}>{msg.content}</p>
                 <p style={{color:msg.role==="user"?"#7c3aed":"#374151",fontSize:10,margin:"6px 0 0",textAlign:"right"}}>{msg.time}</p>
               </div>
