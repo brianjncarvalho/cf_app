@@ -53,23 +53,27 @@ export default async function handler(req, res) {
 
   const gatewayToken = process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN ||
     (process.env.VERCEL && req.headers?.["x-vercel-oidc-token"]);
-  if (!gatewayToken) {
+  const groqKey = process.env.GROQ_API_KEY?.trim();
+  const token = groqKey || gatewayToken;
+  if (!token) {
     return usePlan();
   }
 
+  const endpoint = groqKey ? "https://api.groq.com/openai/v1/chat/completions" : "https://ai-gateway.vercel.sh/v1/chat/completions";
+  const model = groqKey ? "openai/gpt-oss-20b" : process.env.AI_GATEWAY_MODEL || "nvidia/nemotron-3.5-lightning-free";
   const history = messages.slice(messages.findIndex(m => m.role === "user")).map(({ role, content }) => ({ role, content }));
   history.at(-1).content = `Training records: ${records}\n\nQuestion: ${history.at(-1).content}`;
   try {
-    const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
+    const response = await fetch(endpoint, {
       method: "POST",
       signal: AbortSignal.timeout(45000),
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${gatewayToken}`,
+        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({
-        model: process.env.AI_GATEWAY_MODEL || "nvidia/nemotron-3.5-lightning-free",
-        max_tokens: 2000,
+        model,
+        max_completion_tokens: 2000,
         messages: [{ role: "system", content: instructions }, ...history],
       }),
     });
